@@ -1,0 +1,117 @@
+// Prisma Schema for Treasury - AI Financial Management Platform
+// This schema is for documentation and future use when Prisma is available
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id           String        @id @default(cuid())
+  name         String
+  industry     String?
+  fiscalYearEnd String       @default("December")
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  accounts     Account[]
+  transactions Transaction[]
+  chatHistory  ChatMessage[]
+  users        User[]
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  role      UserRole @default(VIEWER)
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum UserRole {
+  ADMIN
+  VIEWER
+}
+
+model Account {
+  id           String        @id @default(cuid())
+  name         String
+  institution  String
+  type         AccountType
+  balance      Float
+  currency     String        @default("USD")
+  lastSynced   DateTime
+  companyId    String
+  company      Company       @relation(fields: [companyId], references: [id])
+  transactions Transaction[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+  CREDIT
+  INVESTMENT
+}
+
+model Transaction {
+  id          String            @id @default(cuid())
+  date        DateTime
+  description String
+  amount      Float
+  category    TransactionCategory
+  vendor      String?
+  accountId   String
+  account     Account           @relation(fields: [accountId], references: [id])
+  companyId   String
+  company     Company           @relation(fields: [companyId], references: [id])
+  isAnomaly   Boolean           @default(false)
+  anomalyType AnomalyType?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+enum TransactionCategory {
+  REVENUE
+  PAYROLL
+  SOFTWARE
+  MARKETING
+  RENT
+  TRAVEL
+  PROFESSIONAL_SERVICES
+  UTILITIES
+  EQUIPMENT
+  INSURANCE
+  TAXES
+  INVESTMENT
+  TRANSFER
+  OTHER
+}
+
+enum AnomalyType {
+  DUPLICATE
+  UNUSUAL_AMOUNT
+  NEW_VENDOR
+  PRICE_INCREASE
+}
+
+model ChatMessage {
+  id        String      @id @default(cuid())
+  role      MessageRole
+  content   String
+  companyId String
+  company   Company     @relation(fields: [companyId], references: [id])
+  createdAt DateTime    @default(now())
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+}
